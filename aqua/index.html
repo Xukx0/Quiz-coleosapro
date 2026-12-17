@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quiz ColéoAqua</title>
+<meta name="claude:search" content="Quiz photo naturaliste : des photos iNaturalist tirées au hasard, on devine l'espèce puis on révèle le nom et la famille.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b1517;--ink:#e9f3f2;--mut:#9fb8b6;--acc:#f0b64a;--go:#3fb7a8;--g1:#123f46;--g2:#1d3a2a;--card:rgba(15,15,15,.75)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif}
+button,select{font:inherit}
+h1{font:600 clamp(34px,7vw,52px)/1.05 Fraunces,Georgia,serif;margin:0 0 12px}
+#home{min-height:100%;display:grid;place-items:center;padding:calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 24px);
+ background:radial-gradient(120% 80% at 20% 0%,var(--g1) 0,transparent 60%),radial-gradient(90% 70% at 100% 100%,var(--g2) 0,transparent 60%),var(--bg)}
+.box{width:min(560px,100%)}
+.box p{color:var(--mut);margin:0 0 24px;max-width:60ch}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.chip{min-width:0;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid #5a4a38;background:transparent;color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1b130a;font-weight:600}
+.go{min-height:52px;width:100%;border:0;border-radius:14px;background:var(--go);color:#0b0b0b;font-weight:600;font-size:18px;cursor:pointer}
+.go:disabled{opacity:.6}
+.small{font-size:13px;color:var(--mut);margin-top:14px}
+.small button{background:none;border:0;color:var(--acc);text-decoration:underline;cursor:pointer;padding:0;font-size:13px}
+#bar{height:6px;background:#2a2219;border-radius:3px;overflow:hidden;margin-top:14px;display:none}
+#bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+#msg{min-height:20px;font-size:14px;color:var(--mut);margin-top:8px}
+#quiz{position:fixed;inset:0;background:#000;display:none}
+#img{width:100vw;height:100vh;object-fit:contain;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#top{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 10px) 14px 24px;display:flex;justify-content:space-between;align-items:center;gap:10px;
+ background:linear-gradient(#000a,#0000);font-size:14px}
+#top button{background:none;border:0;color:var(--ink);min-height:44px;cursor:pointer;font-size:14px;padding:0 4px}
+#ans{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 78px);padding:12px 14px;border-radius:14px;background:var(--card);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:none}
+#ans b{display:block;font:600 22px/1.2 Fraunces,Georgia,serif;font-style:italic}
+#ans span{color:var(--mut);font-size:15px}
+#ans{max-height:55vh;overflow-y:auto}
+#ans h4{margin:10px 0 4px;font-size:13px;color:var(--mut);font-weight:600}
+#ans ul{margin:0;padding-left:18px;font-size:14px;line-height:1.45}
+nav{margin-top:28px;font-size:14px;color:var(--mut);display:flex;flex-wrap:wrap;gap:8px 16px}
+nav a{color:var(--acc)}
+#ctl button:disabled{opacity:.4}
+#ans a{color:var(--acc);font-size:14px}
+#cred{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom) + 66px);font-size:11px;color:#fff9;max-width:70vw;text-align:right;pointer-events:none}
+#ctl{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(env(safe-area-inset-bottom) + 12px);display:flex;gap:10px;background:linear-gradient(#0000,#000b)}
+#ctl button{flex:1;min-height:48px;border:1px solid #fff3;background:#141414b0;color:#fff;border-radius:12px;font-size:16px;cursor:pointer}
+#ctl button:active{transform:scale(.98)}
+#spin{position:fixed;inset:0;display:grid;place-items:center;color:var(--mut);pointer-events:none}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<main id="home">
+ <div class="box">
+  <h1>Quiz ColéoAqua</h1>
+  <p>Des photos iNaturalist de coléoptères aquatiques tirées au hasard parmi 443 espèces. Devine l'espèce, puis révèle le nom et la famille.</p>
+  <div class="row" id="counts"></div>
+  <button class="go" id="start">Lancer le quiz</button>
+  <div id="bar"><i></i></div>
+  <div id="msg"></div>
+  <div class="small">Raccourcis clavier : Espace révéler, flèches gauche et droite pour changer d'espèce, P photo. <span id="cacheInfo"></span> <button id="clear" type="button">Vider le cache</button></div>
+  <nav>Autres quiz : <a href="../">Quiz ColéoSapro</a> · <a href="../heteroceres/">Quiz Macro-Hétérocères</a></nav>
+ </div>
+</main>
+
+<section id="quiz">
+ <img id="img" alt="Photo à identifier">
+ <div id="spin">Chargement de la photo…</div>
+ <div id="top"><button id="home2" type="button">Accueil</button><span id="cnt"></span><span id="pidx"></span></div>
+ <div id="cred"></div>
+ <div id="ans"></div>
+ <div id="ctl"><button id="prv" type="button">Précédent</button><button id="rev" type="button">Révéler</button><button id="pho" type="button">Photo</button><button id="nxt" type="button">Suivant</button></div>
+</section>
+
+<script>
+{
+const NAMES = ["Acilius canaliculatus", "Acilius duvergeri", "Acilius sulcatus", "Agabus affinis", "Agabus biguttatus", "Agabus binotatus", "Agabus bipustulatus", "Agabus brunneus", "Agabus congener", "Agabus conspersus", "Agabus didymus", "Agabus guttatus", "Agabus labiatus", "Agabus lapponicus", "Agabus melanarius", "Agabus nebulosus", "Agabus paludosus", "Agabus striolatus", "Agabus sturmii", "Agabus uliginosus", "Agabus undulatus", "Agabus unguicularis", "Amalorrhynchus melanarius", "Anacaena bipustulata", "Anacaena globulus", "Anacaena limbata", "Anacaena lutescens", "Augyles flavidus", "Augyles hispidulus", "Augyles intermedius", "Aulacochthebius exaratus", "Aulacochthebius narentinus", "Aulonogyrus concinnus", "Bagous argillaceus", "Bagous binodulus", "Bagous brevis", "Bagous claudicans", "Bagous collignensis", "Bagous czwalinai", "Bagous diglyptus", "Bagous frit", "Bagous geniculatus", "Bagous glabrirostris", "Bagous limosus", "Bagous longitarsis", "Bagous lutosus", "Bagous lutulentus", "Bagous lutulosus", "Bagous nodulosus", "Bagous perparvulus", "Bagous petro", "Bagous puncticollis", "Bagous robustus", "Bagous rufimanus", "Bagous subcarinatus", "Bagous tempestivus", "Bagous tubulus", "Berosus affinis", "Berosus frontifoveatus", "Berosus fulvus", "Berosus hispanicus", "Berosus luridus", "Berosus signaticollis", "Bidessus delicatulus", "Bidessus grossepunctatus", "Bidessus minutissimus", "Bidessus unistriatus", "Boreonectes multilineatus", "Brychius elevatus", "Cercyon bifenestratus", "Cercyon convexiusculus", "Cercyon depressus", "Cercyon granarius", "Cercyon littoralis", "Cercyon marinus", "Cercyon tristis", "Cercyon ustulatus", "Chaetarthria seminulum", "Chaetarthria simillima", "Coelostoma hispanicum", "Coelostoma orbiculare", "Colymbetes fuscus", "Colymbetes schildknechti", "Colymbetes striatus", "Crenitis punctatostriata", "Cybister lateralimarginalis", "Cybister tripunctatus", "Cymbiodyta marginella", "Contacyphon hilaris", "Contacyphon ochraceus", "Contacyphon palustris", "Deronectes aubei", "Deronectes fairmairei", "Deronectes latus", "Deronectes moestus", "Donacia pitoni", "Donacia aquatica", "Donacia bicolora", "Donacia brevicornis", "Donacia brevitarsis", "Donacia cinerea", "Donacia clavipes", "Donacia crassipes", "Donacia dentata", "Donacia impressa", "Donacia malinovskyi", "Donacia marginata", "Donacia obscura", "Donacia semicuprea", "Donacia simplex", "Donacia sparganii", "Donacia springeri", "Donacia thalassina", "Donacia tomentosa", "Donacia versicolorea", "Donacia vulgaris", "Drupenatus nasturtii", "Dryops algiricus", "Dupophilus brevis", "Dytiscus circumcinctus", "Dytiscus circumflexus", "Dytiscus dimidiatus", "Dytiscus lapponicus", "Dytiscus latissimus", "Dytiscus marginalis", "Dytiscus pisanus", "Dytiscus semisulcatus", "Elmis aenea", "Elmis latreillei", "Elmis maugetii", "Elmis obscura", "Elmis perezi", "Elmis rietscheli", "Elmis rioloides", "Elodes elongata", "Elodes minuta", "Ochthebius exsculptus", "Enochrus affinis", "Enochrus ater", "Enochrus coarctatus", "Enochrus fuscipennis", "Enochrus melanocephalus", "Enochrus nigritus", "Enochrus ochropterus", "Enochrus quadripunctatus", "Enochrus segmentinotatus", "Enochrus testaceus", "Eretes griseus", "Esolus angustatus", "Esolus parallelepipedus", "Esolus pygmaeus", "Eubria palustris", "Eubrychius velutus", "Georissus costatus", "Georissus crenulatus", "Georissus laesicollis", "Graphoderus austriacus", "Graphoderus bilineatus", "Graphoderus cinereus", "Graphoderus zonatus", "Graptodytes bilineatus", "Graptodytes flavipes", "Graptodytes granularis", "Graptodytes ignotus", "Graptodytes pictus", "Graptodytes varius", "Gyrinus aeratus", "Gyrinus caspius", "Gyrinus dejeani", "Gyrinus distinctus", "Gyrinus marinus", "Gyrinus minutus", "Gyrinus natator", "Gyrinus paykulli", "Gyrinus substriatus", "Gyrinus suffriani", "Gyrinus urinator", "Haliplus confinis", "Haliplus flavicollis", "Haliplus fluviatilis", "Haliplus fulvicollis", "Haliplus fulvus", "Haliplus furcatus", "Haliplus heydeni", "Haliplus immaculatus", "Haliplus laminatus", "Haliplus lineatocollis", "Haliplus mucronatus", "Haliplus obliquus", "Haliplus ruficollis", "Haliplus sibiricus", "Haliplus variegatus", "Haliplus varius", "Helochares lividus", "Helochares obscurus", "Helochares punctatus", "Helophorus aequalis", "Helophorus aquaticus", "Helophorus arvernicus", "Helophorus asperatus", "Helophorus brevipalpis", "Helophorus discrepans", "Helophorus dorsalis", "Helophorus flavipes", "Helophorus fulgidicollis", "Helophorus glacialis", "Helophorus grandis", "Helophorus granularis", "Helophorus griseus", "Helophorus illustris", "Helophorus laticollis", "Helophorus liguricus", "Helophorus longitarsis", "Helophorus milleri", "Helophorus minutus", "Helophorus nanus", "Helophorus nivalis", "Helophorus nubilus", "Helophorus obscurus", "Helophorus porculus", "Helophorus rufipes", "Helophorus schmidti", "Helophorus tuberculatus", "Hemisphaera seriatopunctata", "Heterocerus fenestratus", "Heterocerus flexuosus", "Heterocerus fossor", "Heterocerus fusculus", "Heterocerus marginatus", "Heterocerus obsoletus", "Heterocerus parallelus", "Hydaticus aruspex", "Hydaticus grammicus", "Hydaticus leander", "Hydaticus seminiger", "Hydaticus transversalis", "Hydraena angulosa", "Hydraena assimilis", "Hydraena britteni", "Hydraena dentipes", "Hydraena gracilis", "Hydraena heterogyna", "Hydraena lapidicola", "Hydraena melas", "Hydraena minutissima", "Hydraena nigrita", "Hydraena palustris", "Hydraena polita", "Hydraena pulchella", "Hydraena pygmaea", "Hydraena reyi", "Hydraena riparia", "Hydraena subimpressa", "Hydraena truncata", "Hydrochara caraboides", "Hydrochara flavipes", "Hydrochus angustatus", "Hydrochus brevis", "Hydrochus crenatus", "Hydrochus elongatus", "Hydrochus flavipennis", "Hydrochus ignicollis", "Hydrochus nitidicollis", "Hydrochus smaragdineus", "Hydrocyphon deflexicollis", "Hydroglyphus geminus", "Hydroglyphus signatellus", "Hydrophilus aterrimus", "Hydrophilus piceus", "Hydrophilus pistaceus", "Hydroporus angustatus", "Hydroporus discretus", "Hydroporus elongatulus", "Hydroporus erythrocephalus", "Hydroporus ferrugineus", "Hydroporus foveolatus", "Hydroporus gyllenhalii", "Hydroporus incognitus", "Hydroporus kraatzii", "Hydroporus limbatus", "Hydroporus longicornis", "Hydroporus longulus", "Hydroporus lucasi", "Hydroporus marginatus", "Hydroporus melanarius", "Hydroporus memnonius", "Hydroporus morio", "Hydroporus necopinatus", "Hydroporus neglectus", "Hydroporus nigellus", "Hydroporus nigrita", "Hydroporus normandi", "Hydroporus notatus", "Hydroporus obscurus", "Hydroporus obsoletus", "Hydroporus palustris", "Hydroporus planus", "Hydroporus pubescens", "Hydroporus rufifrons", "Hydroporus sabaudus", "Hydroporus scalesianus", "Hydroporus striola", "Hydroporus tessellatus", "Hydroporus tristis", "Hydroporus umbrosus", "Hydroporus vagepictus", "Hydroscapha granulum", "Hydrovatus clypealis", "Hydrovatus cuspidatus", "Hygrobia hermanni", "Hygrotus confluens", "Hygrotus impressopunctatus", "Hygrotus inaequalis", "Hygrotus lagari", "Hygrotus marklini", "Hygrotus nigrolineatus", "Hygrotus pallidulus", "Hygrotus quinquelineatus", "Hygrotus versicolor", "Hyphydrus aubei", "Hyphydrus ovatus", "Ilybius aenescens", "Ilybius albarracinensis", "Ilybius ater", "Ilybius chalconatus", "Ilybius fenestratus", "Ilybius fuliginosus", "Ilybius guttiger", "Ilybius meridionalis", "Ilybius montanus", "Ilybius neglectus", "Ilybius pederzanii", "Ilybius quadriguttatus", "Ilybius similis", "Ilybius subaeneus", "Ilybius subtilis", "Laccobius alternus", "Laccobius bipunctatus", "Laccobius colon", "Laccobius gracilis", "Laccobius minutus", "Laccobius obscuratus", "Laccobius revelieri", "Laccobius sinuatus", "Laccobius striatulus", "Laccobius ytenensis", "Laccophilus hyalinus", "Laccophilus minutus", "Laccophilus poecilus", "Laccornis oblongus", "Limnebius aluta", "Limnebius atomus", "Limnebius nitidus", "Limnebius papposus", "Limnebius truncatellus", "Limnichus pygmaeus", "Limnichus sericeus", "Limnius intermedius", "Limnius muelleri", "Limnius opacus", "Limnius perrisi", "Limnius volckmari", "Limnoxenus niger", "Liopterus atriceps", "Liopterus haemorrhoidalis", "Macronychus quadrituberculatus", "Macroplea appendiculata", "Meladema coriacea", "Microcara testacea", "Nebrioporus assimilis", "Nebrioporus canaliculatus", "Nebrioporus ceresyi", "Nebrioporus elegans", "Nebrioporus fabressei", "Nebrioporus luctuosus", "Nebrioporus sansii", "Normandia sodalis", "Noterus clavicornis", "Noterus crassicornis", "Ochthebius auriculatus", "Ochthebius bicolon", "Ochthebius celatus", "Ochthebius dilatatus", "Ochthebius flavipes", "Ochthebius foveolatus", "Ochthebius lejolisii", "Ochthebius marinus", "Ochthebius meridionalis", "Ochthebius metallescens", "Ochthebius minimus", "Ochthebius poweri", "Ochthebius punctatus", "Ochthebius pusillus", "Ochthebius quadricollis", "Ochthebius viridis", "Odeles marginata", "Orectochilus villosus", "Oreodytes davisii", "Oreodytes septentrionalis", "Oulimnius troglodytes", "Oulimnius tuberculatus", "Paracymus aeneus", "Paracymus phalacroides", "Paracymus scutellaris", "Pelochares versicolor", "Phytobius leucogaster", "Platambus maculatus", "Plateumaris rustica", "Plateumaris bracata", "Plateumaris consimilis", "Plateumaris discolor", "Plateumaris sericea", "Pomatinus substriatus", "Potamophilus acuminatus", "Rhantus bistriatus", "Rhantus consputus", "Rhantus exsoletus", "Rhantus frontalis", "Rhantus hispanicus", "Rhantus latitans", "Rhantus notaticollis", "Rhantus suturalis", "Rhantus suturellus", "Rhithrodytes bimaculatus", "Rhithrodytes crux", "Riolus cupreus", "Riolus illiesi", "Riolus subviolaceus", "Scarodytes halensis", "Scirtes hemisphaericus", "Scirtes orbicularis", "Spercheus emarginatus", "Sphaerius acaroides", "Stenelmis canaliculata", "Stenelmis consobrina", "Stenopelmus rufinasus", "Stictonectes epipleuricus", "Stictonectes lepidus", "Stictonectes optatus", "Stictotarsus duodecimpustulatus", "Tanysphyrus ater", "Tanysphyrus lemnae", "Yola bicarinata"], DIAG = {};
+const CONCURRENCY = 2, PER_PAGE = 30, PER_PAGE_FB = 80, TTL = 14*864e5, KEY = 'coleoaqua_cache_v1';
+const $ = id => document.getElementById(id);
+let COUNT = 5;
+try { COUNT = +localStorage.getItem('coleoaqua_count') || 5 } catch(_) {}
+
+const counts = [5,10,20,50];
+const drawCounts = () => $('counts').innerHTML = counts.map(c => `<button class="chip" type="button" data-c="${c}" aria-pressed="${c===COUNT}">${c} espèces</button>`).join('');
+drawCounts();
+$('counts').addEventListener('click', e => {
+  const c = +e.target.dataset.c; if (!c) return;
+  COUNT = c; try { localStorage.setItem('coleoaqua_count', c) } catch(_) {}
+  drawCounts();
+});
+
+const rnd = n => Math.floor(Math.random()*n);
+const shuffle = a => { a = [...a]; for (let i = a.length-1; i > 0; i--) { const j = rnd(i+1); [a[i],a[j]] = [a[j],a[i]] } return a };
+const large = u => u ? u.replace('/square.', '/large.') : u;
+
+let cache = { byName: {} };
+try { cache = JSON.parse(localStorage.getItem(KEY)) || cache; if (!cache.byName) cache.byName = {} } catch(_) {}
+const saveCache = () => { try { localStorage.setItem(KEY, JSON.stringify(cache)) } catch(_) {} };
+const showCache = () => $('cacheInfo').textContent = `${Object.keys(cache.byName).length} espèces en cache.`;
+showCache();
+$('clear').onclick = () => { cache = { byName: {} }; saveCache(); showCache() };
+
+async function getJson(url) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const r = await fetch(url, { headers: { Accept: 'application/json' }, signal: ctl.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } finally { clearTimeout(t) }
+}
+
+async function lookup(name) {
+  const j = await getJson(`https://api.inaturalist.org/v1/taxa?q=${encodeURIComponent(name)}&per_page=10`);
+  const res = j?.results || []; if (!res.length) return null;
+  const t = res.find(r => (r.name||'').toLowerCase() === name.toLowerCase()) || res[0];
+  return { id: t.id, family: (t.ancestors||[]).find(a => a?.rank === 'family')?.name || null };
+}
+async function family(id) {
+  const j = await getJson(`https://api.inaturalist.org/v1/taxa/${id}`);
+  return (j?.results?.[0]?.ancestors||[]).find(a => a?.rank === 'family')?.name || null;
+}
+async function photos(id, per) {
+  const j = await getJson(`https://api.inaturalist.org/v1/observations?taxon_id=${id}&photos=true&per_page=${per}&order_by=created_at&order=desc`);
+  const seen = new Set(), list = [];
+  for (const o of (j?.results||[])) for (const p of (o?.photos||[])) {
+    const u = large(p?.url); if (!u || seen.has(u)) continue;
+    seen.add(u); list.push({ u, a: p.attribution || '', obs: o.id });
+  }
+  if (!list.length) return null;
+  if (list.length === 1) return list;
+  const i = rnd(list.length); let k = rnd(list.length); while (k === i) k = rnd(list.length);
+  return [list[i], list[k]];
+}
+
+async function buildRound(name) {
+  const c = cache.byName[name.toLowerCase()];
+  if (c && Date.now() - c.ts < TTL && c.images?.length) return { name, ...c };
+  const t = await lookup(name); if (!t?.id) return null;
+  let images = await photos(t.id, PER_PAGE);
+  if (!images) images = await photos(t.id, PER_PAGE_FB);
+  if (!images) return null;
+  const fam = t.family || await family(t.id).catch(() => null);
+  const item = { taxonId: t.id, family: fam, images, ts: Date.now() };
+  cache.byName[name.toLowerCase()] = item;
+  return { name, ...item };
+}
+
+let rounds = [], idx = 0, p = 0, shown = false;
+
+$('start').onclick = async () => {
+  const btn = $('start'), bar = $('bar'), fill = bar.firstElementChild;
+  btn.disabled = true; bar.style.display = 'block'; fill.style.width = '0'; $('msg').textContent = 'Recherche des photos sur iNaturalist…';
+  const pool = shuffle(NAMES); rounds = []; let cur = 0, fails = 0;
+  try {
+    while (rounds.length < COUNT && cur < pool.length) {
+      const batch = pool.slice(cur, cur += CONCURRENCY);
+      const st = await Promise.allSettled(batch.map(buildRound));
+      for (const s of st) {
+        if (s.status === 'fulfilled' && s.value) { if (rounds.length < COUNT) rounds.push(s.value) }
+        else fails++;
+      }
+      fill.style.width = (100*rounds.length/COUNT) + '%';
+      $('msg').textContent = `${rounds.length} / ${COUNT} espèces prêtes`;
+      if (fails > 30 && !rounds.length) throw new Error('iNaturalist ne répond pas');
+    }
+  } catch (e) {
+    $('msg').textContent = 'Problème réseau : ' + e.message + '. Vérifie la connexion et réessaie.';
+  }
+  saveCache(); showCache();
+  btn.disabled = false; bar.style.display = 'none';
+  if (!rounds.length) { if (!$('msg').textContent.startsWith('Problème')) $('msg').textContent = 'Aucune photo trouvée.'; return }
+  $('msg').textContent = '';
+  idx = 0; $('home').style.display = 'none'; $('quiz').style.display = 'block'; render();
+};
+
+function setPhoto() {
+  const r = rounds[idx], im = r.images[p];
+  $('spin').style.display = 'grid';
+  $('img').src = im.u;
+  $('pidx').textContent = `Photo ${p+1}/${r.images.length}`;
+  $('cred').textContent = im.a;
+}
+$('img').onload = () => $('spin').style.display = 'none';
+$('img').onerror = () => $('spin').textContent = 'Photo indisponible, essaie « Photo » ou « Suivant ».';
+
+function render() {
+  $('cnt').textContent = `${idx+1} / ${rounds.length}`;
+  p = 0; setPhoto(); hide();
+}
+function reveal() {
+  const r = rounds[idx]; shown = true;
+  const ans = $('ans'); ans.innerHTML = '';
+  const b = document.createElement('b'); b.textContent = r.name;
+  const s = document.createElement('span'); s.textContent = 'Famille : ' + (r.family || '(inconnue)') + ' · ';
+  const a = document.createElement('a'); a.href = 'https://www.inaturalist.org/taxa/' + r.taxonId; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Fiche iNaturalist';
+  s.append(a); ans.append(b, s);
+  const d = r.family && DIAG[r.family];
+  if (d && d.length) {
+    const h = document.createElement('h4'); h.textContent = 'Diagnose de la famille';
+    const ul = document.createElement('ul');
+    for (const x of d) { const li = document.createElement('li'); li.textContent = x; ul.append(li) }
+    ans.append(h, ul);
+  }
+  ans.style.display = 'block';
+  $('rev').textContent = 'Masquer';
+}
+function hide() { shown = false; $('ans').style.display = 'none'; $('rev').textContent = 'Révéler' }
+const toggle = () => shown ? hide() : reveal();
+function photo() { const r = rounds[idx]; if (r.images.length < 2) return; p = (p+1) % r.images.length; setPhoto() }
+function next() { idx = (idx+1) % rounds.length; render() }
+function prev() { idx = (idx-1+rounds.length) % rounds.length; render() }
+
+$('rev').onclick = toggle; $('pho').onclick = photo; $('nxt').onclick = next; $('prv').onclick = prev; $('img').onclick = toggle;
+$('home2').onclick = () => { $('quiz').style.display = 'none'; $('home').style.display = 'grid' };
+addEventListener('keydown', e => {
+  if ($('quiz').style.display !== 'block') return;
+  if (e.key === ' ') { e.preventDefault(); toggle() }
+  else if (e.key === 'ArrowRight') next();
+  else if (e.key === 'ArrowLeft') prev();
+  else if (e.key.toLowerCase() === 'p') photo();
+  else if (e.key === 'Escape') $('home2').click();
+});
+let x0 = null;
+$('img').addEventListener('touchstart', e => x0 = e.touches[0].clientX, { passive: true });
+$('img').addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 60) { dx < 0 ? next() : prev() } });
+}
+</script>
+</body>
+</html>

@@ -1,5 +1,7 @@
-# Quiz ColéoSapro
+# Quiz naturalistes
 
-Quiz photo des coléoptères saproxyliques : photos iNaturalist tirées au hasard parmi 1 790 espèces, révélation du nom et de la famille.
+Quiz photo iNaturalist, adaptés des scripts Scriptable de Hugo :
 
-Adapté du script Scriptable ColéoSaproAll.
+- `/` ColéoSapro (coléoptères saproxyliques, avec diagnose des familles)
+- `/aqua/` ColéoAqua (coléoptères aquatiques)
+- `/heteroceres/` Macro-Hétérocères
